@@ -29,177 +29,196 @@ import { useParams } from "next/navigation";
 
 const { Title, Text, Paragraph } = Typography;
 
-export default function ProductDetailPage() {
-  const { id } = useParams();
-  const [quantity, setQuantity] = useState(1);
-  const [selectedSize, setSelectedSize] = useState("M");
+import { useProduct } from "@/lib/hooks/useProducts";
+import { useCart } from "@/lib/hooks/useCart";
+import useAuthStore from "@/store/useAuthStore";
+import { useRouter } from "next/navigation";
 
-  // Mock product data
-  const product = {
-    id,
-    name: "Classic Vintage Denim Jacket",
-    price: 89.99,
-    salePrice: 69.99,
-    description: "This authentic vintage denim jacket from the late 90s features a unique wash and custom patches. Perfect for a relaxed, streetwear look. Each piece is unique and has its own story to tell.",
-    images: ["/images/product-1.png", "/images/product-2.png"],
-    category: "Outerwear",
-    rating: 4.5,
-    reviews: 12,
-    stock: 5,
-    sizes: ["S", "M", "L", "XL"],
-    features: [
-      "100% Cotton Denim",
-      "Vintage Wash",
-      "Oversized Fit",
-      "Sustainable Choice",
-    ],
+import { formatPrice } from "@/lib/utils";
+import { getProductImage } from "@/lib/constants/productImages";
+
+
+export default function ProductDetailPage() {
+  const params = useParams();
+  const id = parseInt(params.id as string);
+  const router = useRouter();
+  const [quantity, setQuantity] = useState(1);
+  const { isAuthenticated } = useAuthStore();
+  
+  const { data: product, isLoading } = useProduct(id);
+  const { addToCart, isAdding } = useCart();
+
+  const handleAddToCart = () => {
+    if (!isAuthenticated) {
+      router.push("/login");
+      return;
+    }
+    if (product) {
+      addToCart({ product_id: product.id, quantity });
+    }
   };
+
+  if (isLoading) {
+    return (
+      <AppLayout>
+        <div className="h-screen flex items-center justify-center">
+          <Text type="secondary">Loading product details...</Text>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!product) {
+    return (
+      <AppLayout>
+        <div className="h-screen flex items-center justify-center">
+          <Text type="secondary">Product not found.</Text>
+        </div>
+      </AppLayout>
+    );
+  }
+
 
   return (
     <AppLayout>
-      <div className="bg-white py-12">
-        <div className="container mx-auto px-4">
-          <Breadcrumb className="mb-10 text-lg">
-            <Breadcrumb.Item><Link href="/">Home</Link></Breadcrumb.Item>
-            <Breadcrumb.Item><Link href="/products">Shop</Link></Breadcrumb.Item>
-            <Breadcrumb.Item>{product.category}</Breadcrumb.Item>
-            <Breadcrumb.Item>Product Detail</Breadcrumb.Item>
-          </Breadcrumb>
+      <div className="bg-[#fdf6e3] py-6 md:py-16 min-h-[calc(100vh-80px)] relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 halftone-bg opacity-10" />
+        
+        <div className="container mx-auto px-4 md:px-8 relative z-10">
+          <Breadcrumb 
+            className="mb-8 hidden md:block"
+            items={[
+              { title: <Link href="/" className="font-bold text-[#3e2321]/60">Home</Link> },
+              { title: <Link href="/products" className="font-bold text-[#3e2321]/60">Shop</Link> },
+              { title: <span className="font-bold text-[#3e2321]">{product.category_name}</span> },
+            ]}
+          />
 
-          <Row gutter={[60, 40]}>
-            <Col xs={24} lg={12}>
-              <div className="space-y-6">
-                <div className="relative aspect-[4/5] rounded-3xl overflow-hidden border border-gray-100 shadow-sm bg-gray-50">
-                  <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
+          <Row gutter={{ xs: 20, md: 80 }} align="top">
+            <Col xs={24} lg={11}>
+              <div className="relative group animate-fadeIn">
+                <div className="absolute -inset-4 bg-[#d96c4a] rounded-[3rem] opacity-5 blur-2xl group-hover:opacity-10 transition-opacity" />
+                <div className="relative aspect-[4/5] rounded-[2.5rem] overflow-hidden border-4 border-[#3e2321] retro-shadow bg-white">
+                  <Image src={getProductImage(product.name, product.image_url)} alt={product.name} fill className="object-cover" />
                 </div>
-                <Row gutter={20}>
-                  {product.images.map((img, idx) => (
-                    <Col span={6} key={idx}>
-                      <div className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 cursor-pointer hover:border-primary transition-all">
-                        <Image src={img} alt={`${product.name} ${idx}`} fill className="object-cover" />
-                      </div>
-                    </Col>
-                  ))}
-                </Row>
               </div>
             </Col>
 
-            <Col xs={24} lg={12}>
-              <div className="max-w-xl">
-                <Tag color="blue" className="mb-4 uppercase tracking-widest font-bold px-4 py-1 rounded-full">Vintage Collection</Tag>
-                <Title className="!mb-4 !text-4xl md:!text-5xl font-extrabold tracking-tight">{product.name}</Title>
+            <Col xs={24} lg={13}>
+              <div className="max-w-xl lg:pl-6 pt-8 lg:pt-0">
+                <Tag className="mb-6 bg-[#8ab4a8] text-white border-2 border-[#3e2321] rounded-full px-6 py-1 font-black uppercase tracking-widest text-[10px]">
+                  {product.category_name}
+                </Tag>
+                <Title className="!mb-6 !text-[#3e2321] !text-4xl sm:!text-5xl md:!text-7xl font-black leading-tight">
+                  {product.name}
+                </Title>
                 
-                <Space align="center" className="mb-8" split={<Divider type="vertical" className="h-4" />}>
+                <Space wrap align="center" className="mb-10 p-4 bg-white/40 rounded-2xl border-2 border-[#3e2321]/5" split={<Divider type="vertical" className="h-4 border-[#3e2321]/20" />}>
                   <Space>
-                    <Rate disabled defaultValue={product.rating} allowHalf className="text-sm" />
-                    <Text type="secondary" className="font-semibold">({product.reviews} Reviews)</Text>
+                    <Rate disabled defaultValue={4.5} allowHalf className="text-[#f1b44c]" />
+                    <Text className="font-black text-[10px] uppercase tracking-widest text-[#3e2321]/40">(12 Reviews)</Text>
                   </Space>
-                  <Text type="success" className="font-bold uppercase text-xs tracking-widest">In Stock ({product.stock})</Text>
+                  <Text className={`font-black uppercase text-[10px] tracking-widest ${product.stock > 0 ? "text-[#8ab4a8]" : "text-[#d96c4a]"}`}>
+                    {product.stock > 0 ? `Fresh in Stock (${product.stock})` : "Gone to a New Home"}
+                  </Text>
                 </Space>
 
-                <div className="mb-10 p-6 bg-gray-50 rounded-2xl border border-gray-100 flex items-baseline gap-6">
-                  <Title level={2} className="!mb-0 !text-primary !text-4xl">${product.salePrice || product.price}</Title>
-                  {product.salePrice && (
-                    <Text delete type="secondary" className="text-xl font-medium">${product.price}</Text>
-                  )}
-                  <Badge count={`SAVE $${(product.price - (product.salePrice || product.price)).toFixed(2)}`} className="ml-auto" style={{ backgroundColor: '#52c41a' }} />
+                <div className="mb-10 inline-block px-10 py-4 bg-[#d96c4a] text-white border-4 border-[#3e2321] rounded-3xl retro-shadow rotate-[-1deg]">
+                  <Title level={2} className="!mb-0 !text-white !text-3xl sm:!text-5xl font-black tracking-tighter">
+                    {formatPrice(product.price)}
+                  </Title>
                 </div>
 
-                <Paragraph className="text-gray-500 text-lg leading-relaxed mb-10">
+                <Paragraph className="text-[#3e2321]/80 text-lg md:text-xl leading-relaxed mb-12 font-medium">
                   {product.description}
                 </Paragraph>
 
-                <div className="mb-10">
-                  <Title level={5} className="!mb-4">Select Size</Title>
-                  <Space size="middle">
-                    {product.sizes.map((size) => (
-                      <Button
-                        key={size}
-                        onClick={() => setSelectedSize(size)}
-                        type={selectedSize === size ? "primary" : "default"}
-                        className={`w-14 h-14 rounded-xl font-bold flex items-center justify-center transition-all ${selectedSize === size ? "shadow-lg shadow-blue-100" : "hover:border-primary"}`}
-                      >
-                        {size}
-                      </Button>
-                    ))}
-                  </Space>
-                </div>
-
-                <div className="mb-12 flex gap-4">
-                  <div className="flex flex-col">
-                    <Text className="mb-2 font-bold text-xs uppercase text-gray-400">Qty</Text>
+                <div className="mb-16 flex flex-wrap sm:flex-nowrap gap-6 items-end">
+                  <div className="flex flex-col w-full sm:w-auto">
+                    <Text className="mb-2 font-black uppercase text-[10px] tracking-widest text-[#3e2321]/40">Bundle Size</Text>
                     <InputNumber
                       min={1}
-                      max={product.stock}
+                      max={product.stock || 1}
+                      disabled={product.stock <= 0}
                       value={quantity}
                       onChange={(val) => setQuantity(val as number)}
-                      className="h-14 w-24 rounded-xl flex items-center text-lg font-bold"
+                      className="h-16 w-full sm:w-28 rounded-2xl border-2 border-[#3e2321] flex items-center text-xl font-black"
                     />
                   </div>
                   <Button
                     type="primary"
                     size="large"
-                    icon={<ShoppingCartOutlined className="text-xl" />}
-                    className="flex-1 h-16 rounded-2xl font-bold text-lg shadow-xl shadow-blue-100 mt-auto"
+                    icon={<ShoppingCartOutlined className="text-2xl" />}
+                    onClick={handleAddToCart}
+                    loading={isAdding}
+                    disabled={product.stock <= 0}
+                    className="flex-1 h-20 rounded-[2rem] font-black text-xl uppercase tracking-tighter border-4 border-[#3e2321] bg-[#8ab4a8] retro-shadow-sm hover:translate-y-[-2px] transition-all"
+                    style={{ paddingBottom: '4px' }}
                   >
-                    Add to Cart
+                    {product.stock > 0 ? "ADOPT NOW" : "RESERVED"}
                   </Button>
+
                   <Button
                     size="large"
-                    icon={<HeartOutlined className="text-xl" />}
-                    className="h-16 w-16 rounded-2xl flex items-center justify-center mt-auto"
+                    icon={<HeartOutlined className="text-2xl" />}
+                    className="h-20 w-20 rounded-[2rem] border-4 border-[#3e2321] flex items-center justify-center hover:bg-red-50 transition-colors"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 pt-10 border-t border-gray-100">
-                  <div className="flex items-center gap-4 text-gray-500">
-                    <SafetyCertificateOutlined className="text-2xl text-green-500" />
-                    <Text className="font-semibold">Secured Payment</Text>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 py-12 border-y-4 border-dashed border-[#3e2321]/10">
+                  <div className="flex items-center gap-4 group">
+                    <SafetyCertificateOutlined className="text-3xl text-[#8ab4a8] group-hover:scale-110 transition-transform" />
+                    <Text className="font-black text-[10px] uppercase tracking-widest text-[#3e2321]">Safe & Soft</Text>
                   </div>
-                  <div className="flex items-center gap-4 text-gray-500">
-                    <ThunderboltOutlined className="text-2xl text-orange-400" />
-                    <Text className="font-semibold">Fast Shipping</Text>
+                  <div className="flex items-center gap-4 group">
+                    <ThunderboltOutlined className="text-3xl text-[#f1b44c] group-hover:scale-110 transition-transform" />
+                    <Text className="font-black text-[10px] uppercase tracking-widest text-[#3e2321]">Fast Magic</Text>
                   </div>
-                  <div className="flex items-center gap-4 text-gray-500">
-                    <ShareAltOutlined className="text-2xl text-blue-400" />
-                    <Text className="font-semibold">Easy Returns</Text>
+                  <div className="flex items-center gap-4 group">
+                    <ShareAltOutlined className="text-3xl text-[#d96c4a] group-hover:scale-110 transition-transform" />
+                    <Text className="font-black text-[10px] uppercase tracking-widest text-[#3e2321]">Happy Finds</Text>
                   </div>
                 </div>
               </div>
             </Col>
           </Row>
 
-          <div className="mt-24">
+          <div className="mt-24 md:mt-32">
             <Tabs
               defaultActiveKey="1"
               items={[
                 {
                   key: "1",
-                  label: <span className="px-6 py-4 text-lg font-bold">Sustainability Info</span>,
+                  label: <span className="px-6 py-4 text-xs font-black uppercase tracking-widest">History & Magic</span>,
                   children: (
-                    <div className="py-10 text-gray-500 text-lg leading-relaxed max-w-4xl">
-                      <Title level={4}>Why Thrift?</Title>
+                    <div className="py-12 text-[#3e2321]/70 text-lg md:text-xl leading-relaxed max-w-4xl font-medium">
+                      <Title level={4} className="!text-[#3e2321] !text-2xl md:!text-3xl !mb-6 font-black uppercase">Why Pre-Loved Toys?</Title>
                       <Paragraph>
-                        Every thrift item you purchase saves approximately 1,500 gallons of water used in manufacturing new clothes. By choosing pre-loved items, you're directly reducing landfill waste and minimizing your carbon footprint. This jacket has been professionally cleaned and inspected for quality.
+                        Every toy at Toy Treasure Co. has a story. By choosing pre-loved companions, you're giving them a second chance at adventure while saving thousands of gallons of water and reducing plastic waste. Our toys are professionally sanitized and quality-vetted for maximum playfulness.
                       </Paragraph>
-                      <ul className="list-disc pl-6 space-y-4 font-medium mt-10">
-                        <li>Ethically Sourced</li>
-                        <li>Reduced Chemical Waste</li>
-                        <li>Support Circular Economy</li>
+                      <ul className="list-none pl-0 space-y-6 mt-12">
+                        <li className="flex items-center gap-4"><div className="w-4 h-4 rounded-full bg-[#d96c4a] border-2 border-[#3e2321]" /> <span className="font-black uppercase text-sm tracking-widest">Sanitized & Safe</span></li>
+                        <li className="flex items-center gap-4"><div className="w-4 h-4 rounded-full bg-[#8ab4a8] border-2 border-[#3e2321]" /> <span className="font-black uppercase text-sm tracking-widest">Eco-Conscious Joy</span></li>
+                        <li className="flex items-center gap-4"><div className="w-4 h-4 rounded-full bg-[#f1b44c] border-2 border-[#3e2321]" /> <span className="font-black uppercase text-sm tracking-widest">Vetted for Cuddles</span></li>
                       </ul>
                     </div>
                   ),
                 },
                 {
                   key: "2",
-                  label: <span className="px-6 py-4 text-lg font-bold">Product Features</span>,
+                  label: <span className="px-6 py-4 text-xs font-black uppercase tracking-widest">Details</span>,
                   children: (
-                    <div className="py-10">
-                      <Row gutter={[40, 40]}>
-                        {product.features.map((feat, i) => (
-                          <Col span={12} key={i}>
-                            <div className="flex items-center gap-4 text-lg font-medium text-gray-700">
-                              <div className="w-2 h-2 rounded-full bg-primary" />
+                    <div className="py-12">
+                      <Row gutter={[24, 24]}>
+                        {[
+                          "Individual Vintage Charm",
+                          "Expertly Refurbished",
+                          "Sustainable Child-safe Materials",
+                          "Cleaned & Sanitized",
+                        ].map((feat, i) => (
+                          <Col xs={24} sm={12} key={i}>
+                            <div className="flex items-center gap-4 text-lg font-black uppercase text-[#3e2321] tracking-tight bg-white p-6 rounded-2xl border-2 border-[#3e2321]/5">
+                              <div className="w-3 h-3 rounded-full bg-[#8ab4a8]" />
                               {feat}
                             </div>
                           </Col>
@@ -209,22 +228,23 @@ export default function ProductDetailPage() {
                   ),
                 },
               ]}
-              className="custom-tabs"
+              className="retro-tabs"
             />
           </div>
         </div>
       </div>
 
       <style jsx global>{`
-        .custom-tabs .ant-tabs-nav::before {
-          border-bottom: 2px solid #f3f4f6;
+        .retro-tabs .ant-tabs-nav::before {
+          border-bottom: 4px solid rgba(62, 35, 33, 0.05);
         }
-        .custom-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
-          color: #1890ff !important;
+        .retro-tabs .ant-tabs-tab-active .ant-tabs-tab-btn {
+          color: #d96c4a !important;
         }
-        .custom-tabs .ant-tabs-ink-bar {
-          background: #1890ff;
-          height: 3px !important;
+        .retro-tabs .ant-tabs-ink-bar {
+          background: #d96c4a;
+          height: 4px !important;
+          border-radius: 4px;
         }
       `}</style>
     </AppLayout>

@@ -1,13 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import api from "@/lib/api";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: "admin" | "customer";
-}
+import { User } from "@/types";
 
 interface AuthState {
   user: User | null;
@@ -15,8 +8,9 @@ interface AuthState {
   isAuthenticated: boolean;
   login: (user: User, token: string) => void;
   logout: () => void;
-  updateProfile: (user: User) => void;
+  setUser: (user: User) => void;
 }
+
 
 const useAuthStore = create<AuthState>()(
   persist(
@@ -26,19 +20,13 @@ const useAuthStore = create<AuthState>()(
       isAuthenticated: false,
       login: (user, token) => {
         set({ user, token, isAuthenticated: true });
-        if (typeof window !== "undefined") {
-          localStorage.setItem("token", token);
-          localStorage.setItem("user", JSON.stringify(user));
-        }
       },
       logout: () => {
         set({ user: null, token: null, isAuthenticated: false });
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
-        }
       },
-      updateProfile: (user) => set({ user }),
+      setUser: (user) => set({ user }),
+
+
     }),
     {
       name: "thrift-auth-storage",

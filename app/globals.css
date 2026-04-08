@@ -1,28 +1,68 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 :root {
-  --primary-color: #1890ff;
-  --secondary-color: #52c41a;
+  --background: #fdf6e3;
+  --primary: #d96c4a;
+  --secondary: #8ab4a8;
+  --text: #3e2321;
 }
 
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  background-color: var(--background);
+  color: var(--text);
+  font-family: var(--font-serif), serif;
+}
+
+/* Halftone Pattern */
+.halftone-bg {
+  background-image: radial-gradient(#3e2321 0.5px, transparent 0.5px);
+  background-size: 10px 10px;
+  background-position: 0 0;
+  opacity: 0.05;
+}
+
+/* Retro Shadow */
+.retro-shadow {
+  box-shadow: 8px 8px 0px 0px rgba(62, 35, 33, 1);
+}
+
+.retro-shadow-sm {
+  box-shadow: 4px 4px 0px 0px rgba(62, 35, 33, 1);
+}
+
+/* Hard Drop Shadow for Text */
+.retro-text-shadow {
+  text-shadow: 4px 4px 0px #d96c4a;
+}
+
+/* Logo Styling */
+.logo-retro {
+  font-family: var(--font-logo), cursive;
+  color: white;
+  -webkit-text-stroke: 2px #3e2321;
+  text-shadow: 4px 4px 0px #d96c4a;
+  letter-spacing: 1px;
+}
+
+/* Navbar orange bar */
+.navbar-retro {
+  background-color: #d96c4a !important;
+  border-bottom: 4px solid #3e2321;
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #ccc;
-  border-radius: 3px;
+  background: #d96c4a;
+  border: 3px solid #fdf6e3;
+  border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #bbb;
+  background: #3e2321;
 }
